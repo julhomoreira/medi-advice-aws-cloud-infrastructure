@@ -1,0 +1,100 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Sanitised and parameterised portfolio adaptation of the original CA2 academic
+  implementation: one EC2 instance with a gp3 EBS volume, a restricted SSH rule,
+  HTTP access on port 80 and an S3 bucket with public access blocked.
+
+Metadata:
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label:
+          default: Network access
+        Parameters:
+          - AllowedSshCidr
+      - Label:
+          default: Compute
+        Parameters:
+          - AmiId
+      - Label:
+          default: Storage
+        Parameters:
+          - BucketName
+
+Parameters:
+  AllowedSshCidr:
+    Type: String
+    Description: >-
+      The single IPv4 address, in CIDR /32 notation, that is allowed to connect
+      over SSH (port 22). Example: 203.0.113.10/32. Find your current public IP
+      address and append /32. Do not use 0.0.0.0/0.
+    AllowedPattern: '^((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])/32$'
+    ConstraintDescription: Must be a single IPv4 address in /32 CIDR notation, for example 203.0.113.10/32.
+
+  AmiId:
+    Type: AWS::EC2::Image::Id
+    Description: >-
+      The Amazon Machine Image (AMI) ID for the EC2 instance. The AMI must be
+      compatible with the instance type (t3.micro), the target AWS region and
+      the required operating system. Select an AMI that exists in the region
+      where the stack is created.
+
+  BucketName:
+    Type: String
+    Description: >-
+      The globally unique name of the S3 bucket. Use 3 to 63 characters: lowercase
+      letters, numbers and hyphens only, starting and ending with a letter or
+      number. Periods, uppercase letters and underscores are not allowed, and the
+      name must not be formatted as an IP address.
+    MinLength: 3
+    MaxLength: 63
+    AllowedPattern: '^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$'
+    ConstraintDescription: >-
+      Use 3 to 63 lowercase letters, numbers or hyphens. The name must start and
+      end with a letter or number.
+
+Resources:
+  InstanceSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Allow SSH from the administrator address and HTTP from anywhere
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: !Ref AllowedSshCidr
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+
+  MyInstance:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref AmiId
+      InstanceType: t3.micro
+      SecurityGroups:
+        - !Ref InstanceSecurityGroup
+
+  MyVolume:
+    Type: AWS::EC2::Volume
+    Properties:
+      AvailabilityZone: !GetAtt MyInstance.AvailabilityZone
+      Size: 10
+      VolumeType: gp3
+
+  MyVolumeAttachment:
+    Type: AWS::EC2::VolumeAttachment
+    Properties:
+      InstanceId: !Ref MyInstance
+      VolumeId: !Ref MyVolume
+      Device: /dev/sdf
+
+  MyS3Bucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Ref BucketName
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true

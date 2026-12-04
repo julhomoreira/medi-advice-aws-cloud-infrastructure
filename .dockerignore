@@ -1,0 +1,4 @@
+# Send only the website folder to the Docker build.
+# The Dockerfile copies website/ into the image.
+*
+!website/

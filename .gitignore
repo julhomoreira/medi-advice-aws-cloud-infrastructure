@@ -1,0 +1,58 @@
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor and IDE folders
+.vscode/
+.idea/
+*.swp
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Dependencies and build output (none are used by this static site)
+node_modules/
+dist/
+build/
+
+# Secrets, credentials and private keys: never commit these
+.env
+.env.*
+*.pem
+*.ppk
+*.key
+*.p12
+*.pfx
+id_rsa*
+credentials*
+secrets*
+
+# AWS configuration and CLI state
+.aws/
+samconfig.toml
+*.tfstate
+*.tfstate.backup
+cloudformation-outputs*.json
+
+# Local Docker artefacts
+*.tar
+docker-compose.override.yml
+
+# Student documents and coursework.
+# Only the sanitised portfolio report is allowed (see the exception below).
+*.pdf
+!docs/Medi_Advice_Cloud_Infrastructure_Portfolio_Report.pdf
+*.doc
+*.docx
+*.xlsx
+*.pptx
+*.zip
+Relatorio_Final/
+CA2_docs/
+keys/
+
+# Screenshots may show public IP addresses, instance IDs or account details
+screenshots/
+evidence/
